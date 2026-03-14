@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MotoShop - Tienda Online de Motos</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <!-- Notifications -->
+    <div id="notificationsContainer"></div>
+
+    <!-- Navbar -->
+    <nav class="navbar" aria-label="Navegación principal">
+        <div class="logo">🏍️ MotoShop</div>
+        <div class="nav-links">
+            <button onclick="showHome()"><span data-i18n="nav.home">Inicio</span></button>
+            <button onclick="filterByCategory('motorcycles')"><span data-i18n="nav.motorcycles">Motocicletas</span></button>
+            <button onclick="filterByCategory('parts')"><span data-i18n="nav.parts">Repuestos</span></button>
+            <button onclick="filterByCategory('accessories')"><span data-i18n="nav.accessories">Accesorios</span></button>
+            
+            <div class="user-menu" id="userMenu" style="display: none;">
+                <span id="userName"></span>
+                <button class="logout-btn" onclick="logout()"><span data-i18n="nav.logout">Cerrar Sesión</span></button>
+                <button class="admin-btn" id="adminBtn" onclick="showAdminPanel()" style="display: none;">⚙️ Admin</button>
+            </div>
+            
+            <button id="loginBtn" onclick="showLogin()"><span data-i18n="nav.login">Iniciar Sesión</span></button>
+            
+            <button class="orders-btn" id="ordersBtn" onclick="showOrderHistory()" style="display: none;">📋 Pedidos</button>
+            
+            <div class="cart-icon" onclick="toggleCart()" aria-label="Carrito de compras">
+                🛒 <span class="cart-count" id="cartCount">0</span>
+            </div>
+            
+            <button class="lang-btn active" data-lang="es" onclick="changeLanguage('es')">ES</button>
+            <button class="lang-btn" data-lang="en" onclick="changeLanguage('en')">EN</button>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="hero" id="heroSection">
+        <h1 data-i18n="hero.title">Tu Destino para Motos y Repuestos</h1>
+        <p data-i18n="hero.subtitle">Descubre las mejores motocicletas y partes premium</p>
+        <button class="cta-button" onclick="showCatalog()"><span data-i18n="hero.cta">Ver Catálogo</span></button>
+        
+        <!-- Promotions Banner -->
+        <div class="promo-banner">
+            🎉 <strong>OFERTA ESPECIAL:</strong> Usa código <span class="promo-code">BIENVENIDA10</span> para 10% de descuento
+        </div>
+    </section>
+
+    <!-- Filters Section -->
+    <section class="filters-section" id="filtersSection" style="display: none;">
+        <h2 data-i18n="filters.title">Filtros</h2>
+        <div class="filters-grid">
+            <div class="filter-group">
+                <label data-i18n="filters.search">Buscar productos</label>
+                <input type="text" id="searchInput" placeholder="Buscar..." oninput="applyFilters()">
+            </div>
+            <div class="filter-group">
+                <label data-i18n="filters.category">Categoría</label>
+                <select id="categoryFilter" onchange="applyFilters()">
+                    <option value="all" data-i18n="filters.all">Todo</option>
+                    <option value="motorcycles" data-i18n="filters.motorcycles">Motocicletas</option>
+                    <option value="parts" data-i18n="filters.parts">Repuestos</option>
+                    <option value="accessories" data-i18n="filters.accessories">Accesorios</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label data-i18n="filters.brand">Marca</label>
+                <select id="brandFilter" onchange="applyFilters()">
+                    <option value="all">Todas</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label data-i18n="filters.priceRange">Rango de Precio</label>
+                <input type="range" id="priceRange" min="0" max="30000" step="100" value="30000" oninput="applyFilters()">
+                <div class="price-display">$0 - $<span id="priceValue">30000</span></div>
+            </div>
+            <div class="filter-group">
+                <label>Ordenar por</label>
+                <select id="sortFilter" onchange="applyFilters()">
+                    <option value="name">Nombre A-Z</option>
+                    <option value="name-desc">Nombre Z-A</option>
+                    <option value="price">Precio: Menor a Mayor</option>
+                    <option value="price-desc">Precio: Mayor a Menor</option>
+                </select>
+            </div>
+        </div>
+    </section>
+
+    <!-- Products Section -->
+    <section class="products-section">
+        <div class="products-grid" id="productsGrid"></div>
+    </section>
+
+    <!-- Login/Register Modal -->
+    <div class="modal" id="authModal">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeModal('authModal')">✕</button>
+            <div id="loginForm">
+                <h2 data-i18n="auth.loginTitle">Iniciar Sesión</h2>
+                <form onsubmit="handleLogin(event)">
+                    <div class="form-group">
+                        <label data-i18n="auth.email">Correo Electrónico</label>
+                        <input type="email" id="loginEmail" required>
+                    </div>
+                    <div class="form-group">
+                        <label data-i18n="auth.password">Contraseña</label>
+                        <input type="password" id="loginPassword" required>
+                    </div>
+                    <button type="submit" class="submit-btn"><span data-i18n="auth.login">Entrar</span></button>
+                </form>
+                <p class="auth-switch">
+                    <span data-i18n="auth.noAccount">¿No tienes cuenta?</span>
+                    <a href="#" onclick="switchToRegister()"><span data-i18n="auth.registerHere">Regístrate aquí</span></a>
+                </p>
+            </div>
+            <div id="registerForm" style="display: none;">
+                <h2 data-i18n="auth.registerTitle">Crear Cuenta</h2>
+                <form onsubmit="handleRegister(event)">
+                    <div class="form-group">
+                        <label data-i18n="auth.name">Nombre Completo</label>
+                        <input type="text" id="regName" required>
+                    </div>
+                    <div class="form-group">
+                        <label data-i18n="auth.email">Correo Electrónico</label>
+                        <input type="email" id="regEmail" required>
+                    </div>
+                    <div class="form-group">
+                        <label data-i18n="auth.password">Contraseña</label>
+                        <input type="password" id="regPassword" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Tipo de Usuario</label>
+                        <select id="userType">
+                            <option value="customer">Cliente</option>
+                            <option value="admin">Administrador</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="submit-btn"><span data-i18n="auth.register">Registrarse</span></button>
+                </form>
+                <p class="auth-switch">
+                    <span data-i18n="auth.haveAccount">¿Ya tienes cuenta?</span>
+                    <a href="#" onclick="switchToLogin()"><span data-i18n="auth.loginHere">Inicia sesión aquí</span></a>
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cart Modal -->
+    <div class="modal" id="cartModal">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeModal('cartModal')">✕</button>
+            <h2 data-i18n="cart.title">Carrito de Compras</h2>
+            
+            <!-- Promo Code Section -->
+            <div class="promo-section">
+                <input type="text" id="promoCodeInput" placeholder="Código de descuento">
+                <button onclick="applyPromoCode()">Aplicar</button>
+                <div id="promoMessage"></div>
+            </div>
+            
+            <div class="cart-items" id="cartItems"></div>
+            
+            <div class="cart-summary">
+                <div class="cart-subtotal">
+                    <span>Subtotal:</span> $<span id="cartSubtotal">0</span>
+                </div>
+                <div class="cart-discount" id="cartDiscountSection" style="display: none;">
+                    <span>Descuento:</span> -$<span id="cartDiscount">0</span>
+                </div>
+                <div class="cart-total">
+                    <span data-i18n="cart.total">Total:</span> $<span id="cartTotal">0</span>
+                </div>
+            </div>
+            
+            <div class="cart-actions">
+                <button class="continue-shopping" onclick="closeModal('cartModal')">
+                    <span data-i18n="cart.continueShopping">Continuar Comprando</span>
+                </button>
+                <button class="checkout-btn" onclick="completePurchase()">
+                    <span data-i18n="cart.checkout">Finalizar Compra</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Order History Modal -->
+    <div class="modal" id="ordersModal">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeModal('ordersModal')">✕</button>
+            <h2>Historial de Pedidos</h2>
+            <div id="ordersList" class="orders-list">
+                <!-- Orders will be populated here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Admin Panel Modal -->
+    <div class="modal" id="adminModal">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeModal('adminModal')">✕</button>
+            <h2>Panel de Administración</h2>
+            
+            <div class="admin-stats">
+                <div class="stat-card">
+                    <h3>Total Ventas</h3>
+                    <span id="totalSales">$0</span>
+                </div>
+                <div class="stat-card">
+                    <h3>Pedidos Totales</h3>
+                    <span id="totalOrders">0</span>
+                </div>
+                <div class="stat-card">
+                    <h3>Usuarios Registrados</h3>
+                    <span id="totalUsers">0</span>
+                </div>
+            </div>
+            
+            <div class="admin-actions">
+                <button onclick="exportData()" class="admin-btn">📊 Exportar Datos</button>
+                <button onclick="showProductManager()" class="admin-btn">📦 Gestionar Productos</button>
+                <button onclick="clearAllData()" class="admin-btn danger">🗑️ Limpiar Datos</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Product Manager Modal -->
+    <div class="modal" id="productManagerModal">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeModal('productManagerModal')">✕</button>
+            <h2>Gestión de Productos</h2>
+            
+            <div class="product-form">
+                <h3>Agregar Nuevo Producto</h3>
+                <form onsubmit="addNewProduct(event)">
+                    <div class="form-group">
+                        <label>Nombre</label>
+                        <input type="text" id="newProductName" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Categoría</label>
+                        <select id="newProductCategory" required>
+                            <option value="motorcycles">Motocicletas</option>
+                            <option value="parts">Repuestos</option>
+                            <option value="accessories">Accesorios</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Marca</label>
+                        <input type="text" id="newProductBrand" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Precio</label>
+                        <input type="number" id="newProductPrice" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Stock</label>
+                        <input type="number" id="newProductStock" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Descripción</label>
+                        <textarea id="newProductDescription" required></textarea>
+                    </div>
+                    <button type="submit" class="submit-btn">Agregar Producto</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Order Confirmation Modal -->
+    <div class="modal" id="orderConfirmationModal">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeModal('orderConfirmationModal')">✕</button>
+            <div class="confirmation-content">
+                <div class="confirmation-icon">✅</div>
+                <h2>¡Pedido Confirmado!</h2>
+                <div id="orderDetails">
+                    <!-- Order details will be populated here -->
+                </div>
+                <button class="continue-shopping" onclick="closeModal('orderConfirmationModal')">
+                    Seguir Comprando
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Product Reviews Modal -->
+    <div class="modal" id="reviewsModal">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeModal('reviewsModal')">✕</button>
+            <h2 id="reviewsProductName">Reseñas</h2>
+            <div id="reviewsList"></div>
+            <div class="add-review-form" id="addReviewForm" style="display: none;">
+                <h3>Agregar Reseña</h3>
+                <form onsubmit="submitReview(event)">
+                    <div class="form-group">
+                        <label>Calificación</label>
+                        <div class="rating-stars">
+                            <span onclick="setRating(1)">★</span>
+                            <span onclick="setRating(2)">★</span>
+                            <span onclick="setRating(3)">★</span>
+                            <span onclick="setRating(4)">★</span>
+                            <span onclick="setRating(5)">★</span>
+                        </div>
+                        <input type="hidden" id="reviewRating" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Comentario</label>
+                        <textarea id="reviewComment" required></textarea>
+                    </div>
+                    <button type="submit" class="submit-btn">Enviar Reseña</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="./script.js"></script>
+</body>
+</html>
